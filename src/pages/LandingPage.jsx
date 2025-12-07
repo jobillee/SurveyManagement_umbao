@@ -1,19 +1,76 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { signIn, signUp } from '../lib/supabase';
 
 export default function LandingPage() {
+  const navigate = useNavigate();
   const [showLogin, setShowLogin] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  
+  const [loginData, setLoginData] = useState({ email: '', password: '' });
+  const [signupData, setSignupData] = useState({ 
+    fullName: '', 
+    email: '', 
+    password: '', 
+    confirmPassword: '',
+    role: 'student' 
+  });
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    // Navigate to dashboard - in your actual app, use your router here
-    console.log("Login successful");
+    setLoading(true);
+    setError('');
+    
+    try {
+      const { data, error } = await signIn(loginData.email, loginData.password);
+      
+      if (error) {
+        setError(error.message);
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      setError('An error occurred. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSignup = (e) => {
+  const handleSignup = async (e) => {
     e.preventDefault();
-    // Navigate to dashboard - in your actual app, use your router here
-    console.log("Signup successful");
+    setLoading(true);
+    setError('');
+    
+    if (signupData.password !== signupData.confirmPassword) {
+      setError('Passwords do not match');
+      setLoading(false);
+      return;
+    }
+    
+    try {
+      const { data, error } = await signUp(
+        signupData.email, 
+        signupData.password, 
+        signupData.fullName,
+        signupData.role
+      );
+      
+      if (error) {
+        setError(error.message);
+      } else {
+        // Auto login after signup or show confirmation
+        setShowSignup(false);
+        setShowLogin(true);
+        setError('');
+        alert('Account created! Please log in.');
+      }
+    } catch (err) {
+      setError('An error occurred. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const switchToSignup = () => {
@@ -132,6 +189,12 @@ export default function LandingPage() {
             </h4>
             
             <div className="space-y-4">
+              {error && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">
+                  {error}
+                </div>
+              )}
+              
               <div>
                 <label 
                   className="block mb-2 text-sm font-medium"
@@ -142,7 +205,9 @@ export default function LandingPage() {
                 <input
                   type="email"
                   placeholder="input your email"
-                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none"
+                  value={loginData.email}
+                  onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:border-teal-500"
                   style={{ 
                     fontFamily: 'Open Sans, sans-serif',
                     borderColor: '#A7B0C2',
@@ -161,7 +226,9 @@ export default function LandingPage() {
                 <input
                   type="password"
                   placeholder="password"
-                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none"
+                  value={loginData.password}
+                  onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:border-teal-500"
                   style={{ 
                     fontFamily: 'Open Sans, sans-serif',
                     borderColor: '#A7B0C2',
@@ -172,14 +239,15 @@ export default function LandingPage() {
 
               <button
                 onClick={handleLogin}
-                className="w-full py-3 rounded-lg font-semibold transition-all hover:opacity-90 mt-6"
+                disabled={loading}
+                className="w-full py-3 rounded-lg font-semibold transition-all hover:opacity-90 mt-6 disabled:opacity-50"
                 style={{ 
                   fontFamily: 'Open Sans, sans-serif',
                   backgroundColor: '#1A1F36',
                   color: '#FFFFFF'
                 }}
               >
-                Log In
+                {loading ? 'Logging in...' : 'Log In'}
               </button>
 
               <p className="text-center text-sm" style={{ fontFamily: 'Open Sans, sans-serif' }}>
@@ -238,6 +306,12 @@ export default function LandingPage() {
             </h4>
             
             <div className="space-y-4">
+              {error && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">
+                  {error}
+                </div>
+              )}
+              
               <div>
                 <label 
                   className="block mb-2 text-sm font-medium"
@@ -248,7 +322,9 @@ export default function LandingPage() {
                 <input
                   type="text"
                   placeholder="Input your fullname"
-                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none"
+                  value={signupData.fullName}
+                  onChange={(e) => setSignupData({ ...signupData, fullName: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:border-teal-500"
                   style={{ 
                     fontFamily: 'Open Sans, sans-serif',
                     borderColor: '#A7B0C2',
@@ -267,7 +343,9 @@ export default function LandingPage() {
                 <input
                   type="email"
                   placeholder="Input your email"
-                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none"
+                  value={signupData.email}
+                  onChange={(e) => setSignupData({ ...signupData, email: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:border-teal-500"
                   style={{ 
                     fontFamily: 'Open Sans, sans-serif',
                     borderColor: '#A7B0C2',
@@ -286,7 +364,9 @@ export default function LandingPage() {
                 <input
                   type="password"
                   placeholder="Input your password"
-                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none"
+                  value={signupData.password}
+                  onChange={(e) => setSignupData({ ...signupData, password: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:border-teal-500"
                   style={{ 
                     fontFamily: 'Open Sans, sans-serif',
                     borderColor: '#A7B0C2',
@@ -305,7 +385,9 @@ export default function LandingPage() {
                 <input
                   type="password"
                   placeholder="Confirm password"
-                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none"
+                  value={signupData.confirmPassword}
+                  onChange={(e) => setSignupData({ ...signupData, confirmPassword: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:border-teal-500"
                   style={{ 
                     fontFamily: 'Open Sans, sans-serif',
                     borderColor: '#A7B0C2',
@@ -322,32 +404,33 @@ export default function LandingPage() {
                   Role
                 </label>
                 <select
-                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none"
+                  className="w-full px-4 py-3 rounded-lg border-2 focus:outline-none focus:border-teal-500"
                   style={{ 
                     fontFamily: 'Open Sans, sans-serif',
                     borderColor: '#A7B0C2',
                     backgroundColor: '#fff',
                     color: '#1A1F36'
                   }}
-                  defaultValue=""
+                  value={signupData.role}
+                  onChange={(e) => setSignupData({ ...signupData, role: e.target.value })}
                 >
-                  <option value="" disabled>Choose Role (admin/instructor/student)</option>
+                  <option value="student">Student</option>
+                  <option value="staff">Teacher/Staff</option>
                   <option value="admin">Admin</option>
-                  <option value="borrower">Instructor</option>
-                  <option value="borrower">Student</option>
                 </select>
               </div>
 
               <button
                 onClick={handleSignup}
-                className="w-full py-3 rounded-lg font-semibold transition-all hover:opacity-90 mt-6"
+                disabled={loading}
+                className="w-full py-3 rounded-lg font-semibold transition-all hover:opacity-90 mt-6 disabled:opacity-50"
                 style={{ 
                   fontFamily: 'Open Sans, sans-serif',
                   backgroundColor: '#1A1F36',
                   color: '#FFFFFF'
                 }}
               >
-                Sign Up
+                {loading ? 'Creating Account...' : 'Sign Up'}
               </button>
 
               <p className="text-center text-sm" style={{ fontFamily: 'Open Sans, sans-serif' }}>
